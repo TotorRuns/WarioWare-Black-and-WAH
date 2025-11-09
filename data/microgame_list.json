@@ -1,0 +1,46 @@
+{
+    "wario": [
+        {
+            "id": "spot_the_bright_one",
+            "difficulty": 1
+        },
+        {
+            "id": "light_it_up",
+            "difficulty": 1
+        },
+        {
+            "id": "match_the_mood",
+            "difficulty": 1
+        },
+        {
+            "id": "hot_or_cold",
+            "difficulty": 1
+        },
+        {
+            "id": "truth_or_lie",
+            "difficulty": 1
+        }
+    ],
+    "ninevolt": [
+        {
+            "id": "insert_cartridge",
+            "difficulty": 1
+        },
+        {
+            "id": "jump_plumber",
+            "difficulty": 1
+        },
+        {
+            "id": "catch_the_disk",
+            "difficulty": 1
+        },
+        {
+            "id": "retro_or_modern",
+            "difficulty": 1
+        },
+        {
+            "id": "pixel_paint",
+            "difficulty": 1
+        }
+    ]
+}

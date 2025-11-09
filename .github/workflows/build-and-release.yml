@@ -1,0 +1,108 @@
+name: Build and Release
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            artifact_name: WarioWare-Black-and-WAH-Linux
+            asset_name: WarioWare-Black-and-WAH-Linux.zip
+          - os: windows-latest
+            artifact_name: WarioWare-Black-and-WAH-Windows
+            asset_name: WarioWare-Black-and-WAH-Windows.zip
+          - os: macos-latest
+            artifact_name: WarioWare-Black-and-WAH-macOS
+            asset_name: WarioWare-Black-and-WAH-macOS.zip
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install pygame pyinstaller
+
+    - name: Build with PyInstaller (Windows)
+      if: matrix.os == 'windows-latest'
+      run: |
+        pyinstaller --onefile --windowed --name "WarioWare-Black-and-WAH" --add-data "Assets;Assets" main.py
+
+    - name: Build with PyInstaller (Linux/macOS)
+      if: matrix.os != 'windows-latest'
+      run: |
+        pyinstaller --onefile --windowed --name "WarioWare-Black-and-WAH" --add-data "Assets:Assets" main.py
+
+    - name: Package build (Windows)
+      if: matrix.os == 'windows-latest'
+      run: |
+        Compress-Archive -Path dist/* -DestinationPath ${{ matrix.asset_name }}
+
+    - name: Package build (Linux/macOS)
+      if: matrix.os != 'windows-latest'
+      run: |
+        cd dist
+        zip -r ../${{ matrix.asset_name }} *
+
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.artifact_name }}
+        path: ${{ matrix.asset_name }}
+
+  release:
+    name: Create Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: artifacts
+
+    - name: Generate release tag
+      id: tag
+      run: |
+        if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+          echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+        else
+          echo "tag=build-$(date +'%Y%m%d-%H%M%S')-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
+        fi
+
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        tag_name: ${{ steps.tag.outputs.tag }}
+        name: Release ${{ steps.tag.outputs.tag }}
+        draft: false
+        prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        generate_release_notes: true
+        files: |
+          artifacts/WarioWare-Black-and-WAH-Linux/WarioWare-Black-and-WAH-Linux.zip
+          artifacts/WarioWare-Black-and-WAH-Windows/WarioWare-Black-and-WAH-Windows.zip
+          artifacts/WarioWare-Black-and-WAH-macOS/WarioWare-Black-and-WAH-macOS.zip
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
